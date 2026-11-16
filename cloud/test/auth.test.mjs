@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {authorize} from '../src/auth.mjs';
+const env={SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'public-test',OWNER_USER_ID:'owner'};
+const req=new Request('https://radar.test/api/v1/status',{headers:{Authorization:'Bearer test'}});
+test('missing configuration fails closed',async()=>assert.equal((await authorize(req,{})).status,503));
+test('anonymous access is denied without a network request',async()=>assert.equal((await authorize(new Request(req.url),env,()=>{throw Error('unexpected')})).status,401));
+test('valid non-owner cannot access data',async()=>assert.equal((await authorize(req,env,async()=>Response.json({id:'another'}))).status,403));
+test('valid owner is admitted',async()=>assert.equal((await authorize(req,env,async()=>Response.json({id:'owner'}))).status,200));
+test('forged token is rejected',async()=>assert.equal((await authorize(req,env,async()=>new Response(null,{status:401}))).status,401));
+test('auth service outage is not accepted',async()=>assert.equal((await authorize(req,env,async()=>{throw Error('offline')})).status,503));

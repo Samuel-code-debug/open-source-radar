@@ -1,0 +1,13 @@
+{
+  "name": "radar-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "wrangler": "^4.162.0"
+  },
+  "license": "GPL-3.0-only"
+}
