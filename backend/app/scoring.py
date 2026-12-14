@@ -1,4 +1,5 @@
 from datetime import datetime, timezone, date
+import re
 
 CATEGORIES = {
  '开发者工具': ['cli','debugging','git','developer-tools','api','code-analysis'],
@@ -13,8 +14,11 @@ def age(value):
     if not value: return None
     return max(0, (datetime.now(timezone.utc)-datetime.fromisoformat(value.replace('Z','+00:00'))).days)
 def classify(data):
-    words = ' '.join(data.get('topics', [])) + ' ' + (data.get('description') or '').lower()
-    return max(CATEGORIES, key=lambda c: sum(t in words for t in CATEGORIES[c]))
+    # Match whole tokens, not substrings: 'ai' must not fire on 'available'
+    # and 'git' must not fire on 'digital'. Topics are matched case-insensitively.
+    tokens = {t.lower() for t in data.get('topics', [])}
+    tokens.update(re.findall(r'[a-z0-9][a-z0-9-]*', (data.get('description') or '').lower()))
+    return max(CATEGORIES, key=lambda c: sum(t in tokens for t in CATEGORIES[c]))
 def trend(snapshots, days=7):
     if len(snapshots)<2: return None
     end=snapshots[-1]; end_day=date.fromisoformat(end['day'])

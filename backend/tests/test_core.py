@@ -6,7 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 from app import db,main,collector,github,worker
-from app.scoring import trend,score,WEIGHTS
+from app.scoring import trend,score,classify,WEIGHTS
 
 @pytest.fixture
 def database(monkeypatch):
@@ -93,3 +93,13 @@ def test_token_activation_discovers_without_waiting_for_refresh(database,monkeyp
         queued=s.scalars(select(db.Job)).all()
         assert len(queued)==6
         assert all(j.query!='@refresh' for j in queued)
+
+def test_classify_matches_whole_tokens_not_substrings():
+    # 'ai' inside available/email and 'git' inside digital must not classify.
+    assert classify({'topics':[],'description':'Maintains available email archives'})=='开发者工具'
+    assert classify({'topics':['rss'],'description':'A digital reader'})=='数据采集与处理'
+
+def test_classify_topics_case_insensitive_and_description_tokens():
+    assert classify({'topics':['LLM','Agent'],'description':''})=='AI 效率工具'
+    assert classify({'topics':[],'description':'Git CLI for debugging'})=='开发者工具'
+    assert classify({'topics':['self-hosted','docker'],'description':''})=='自托管与基础设施'
