@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {trend,score,weights,reweight,serialize,filterRows} from '../src/model.mjs';
+import {classify,trend,score,weights,reweight,serialize,filterRows} from '../src/model.mjs';
 test('growth requires an observed comparable window',()=>{
  assert.equal(trend([{day:'2026-01-01',stars:1}]),null);
  assert.equal(trend([{day:'2026-01-01',stars:1},{day:'2026-01-20',stars:30}]),null);
@@ -16,4 +16,16 @@ test('filtering preserves low star limits and excludes fabricated rising project
  assert.equal(filterRows([row],new URLSearchParams('mode=rising')).length,0);
  assert.equal(filterRows([row],new URLSearchParams('q=CLI')).length,1);
  assert.equal(filterRows([row],new URLSearchParams('max_stars=0')).length,0);
+});
+
+test('classification ignores keyword substrings in descriptions',()=>{
+ assert.equal(classify({topics:[],description:'Maintains available email archives'}),'开发者工具');
+ assert.equal(classify({topics:['rss'],description:'A digital reader'}),'数据采集与处理');
+});
+
+test('classification matches whole description tokens and case-insensitive topics',()=>{
+ assert.equal(classify({topics:['LLM','Agent'],description:''}),'AI 效率工具');
+ assert.equal(classify({topics:[],description:'Git CLI for debugging'}),'开发者工具');
+ assert.equal(classify({topics:['self-hosted','docker'],description:''}),'自托管与基础设施');
+ assert.equal(classify({topics:[],description:'A LOCAL-AI assistant'}),'AI 效率工具');
 });
