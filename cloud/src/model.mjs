@@ -7,7 +7,12 @@ export function trend(s,days=7){
  if(!start)return null;const span=(Date.parse(end.day)-Date.parse(start.day))/86400000;if(span>days+2)return null;
  const delta=end.stars-start.stars;return {delta,percent:Math.round(delta/Math.max(start.stars,20)*10000)/100,days:span};
 }
-export function classify(d){const text=[...(d.topics||[]),d.description||''].join(' ').toLowerCase();return Object.keys(categories).sort((a,b)=>categories[b].filter(t=>text.includes(t)).length-categories[a].filter(t=>text.includes(t)).length)[0]}
+export function classify(d){
+ const tokens=new Set((d.topics||[]).map(topic=>topic.toLowerCase()));
+ for(const token of (d.description||'').toLowerCase().match(/[a-z0-9][a-z0-9-]*/g)||[])tokens.add(token);
+ const hits=category=>categories[category].filter(keyword=>tokens.has(keyword)).length;
+ return Object.keys(categories).sort((a,b)=>hits(b)-hits(a))[0];
+}
 export function reweight(score,w=weights){
  if(!score)return {total:null,coverage:0,dimensions:[]};
  const dimensions=score.dimensions.map(d=>({...d,weight:w[d.name]}));
